@@ -383,9 +383,23 @@ with tab_tools:
                 translated = translate_text(src_text, target_code)
                 st.success(translated)
                 if voice_reply:
-                    audio_bytes = text_to_speech_bytes(translated, lang=target_code if len(target_code) == 2 else "en")
-                    if audio_bytes:
-                        st.audio(audio_bytes, format="audio/mp3")
+                    safe_tr = json.dumps(translated[:500])
+                    safe_lang = json.dumps(target_code)
+                    components.html(
+                        f"""<script>
+                        const synth = window.parent?.speechSynthesis || window.speechSynthesis;
+                        if (synth) {{
+                            synth.cancel();
+                            const u = new SpeechSynthesisUtterance({safe_tr});
+                            u.lang = {safe_lang};
+                            const voices = synth.getVoices();
+                            const match = voices.find(v => v.lang.toLowerCase().startsWith({safe_lang}.toLowerCase()));
+                            if (match) u.voice = match;
+                            synth.speak(u);
+                        }}
+                        </script>""",
+                        height=0,
+                    )
             except Exception as exc:
                 st.error(f"Translation failed: {exc}")
 
