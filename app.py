@@ -4,12 +4,14 @@ import asyncio
 import datetime
 import inspect
 import io
+import json
 import os
 import random
 import xml.etree.ElementTree as ET
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 import wikipedia
 from gtts import gTTS
 
@@ -299,7 +301,20 @@ with tab_chat:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
             if i == len(st.session_state["yaris_messages"]) - 1 and msg["role"] == "assistant":
+                tts_text = st.session_state.pop("pending_tts_text", None)
                 tts_bytes = st.session_state.pop("pending_tts_audio", None)
+                if tts_text:
+                    safe_text = json.dumps(tts_text[:500])
+                    components.html(
+                        f"""<script>
+                        if ('speechSynthesis' in window) {{
+                            window.speechSynthesis.cancel();
+                            const u = new SpeechSynthesisUtterance({safe_text});
+                            window.speechSynthesis.speak(u);
+                        }}
+                        </script>""",
+                        height=0,
+                    )
                 if tts_bytes:
                     st.audio(tts_bytes, format="audio/mp3", autoplay=True)
 
@@ -322,6 +337,7 @@ with tab_chat:
         reply = route_assistant_command(user_prompt, gemini_key, weather_key)
         st.session_state["yaris_messages"].append({"role": "assistant", "content": reply})
         if voice_reply:
+            st.session_state["pending_tts_text"] = reply
             st.session_state["pending_tts_audio"] = text_to_speech_bytes(reply)
         st.rerun()
 
