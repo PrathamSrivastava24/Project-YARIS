@@ -271,7 +271,7 @@ news_key = st.sidebar.text_input(
     type="password",
     help="Optional — falls back to Google News RSS if left blank.",
 )
-voice_reply = st.sidebar.checkbox("Speak assistant replies (Audio TTS)", value=False)
+voice_reply = st.sidebar.checkbox("Speak assistant replies (Audio TTS)", value=True)
 
 st.sidebar.divider()
 st.sidebar.caption("Desktop voice mode (`jarvis.py`) is included in the repository for local Windows automation.")
@@ -323,7 +323,7 @@ with tab_chat:
             if voice_reply:
                 audio_bytes = text_to_speech_bytes(reply)
                 if audio_bytes:
-                    st.audio(audio_bytes, format="audio/mp3")
+                    st.audio(audio_bytes, format="audio/mp3", autoplay=True)
         st.session_state["yaris_messages"].append({"role": "assistant", "content": reply})
 
 # ================= TAB 2: WEATHER & NEWS =================
