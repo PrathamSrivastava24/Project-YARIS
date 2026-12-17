@@ -301,20 +301,9 @@ with tab_chat:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
             if i == len(st.session_state["yaris_messages"]) - 1 and msg["role"] == "assistant":
-                tts_text = st.session_state.pop("pending_tts_text", None)
-                if tts_text:
-                    safe_text = json.dumps(tts_text[:500])
-                    components.html(
-                        f"""<script>
-                        const synth = window.parent?.speechSynthesis || window.speechSynthesis;
-                        if (synth) {{
-                            synth.cancel();
-                            const u = new SpeechSynthesisUtterance({safe_text});
-                            synth.speak(u);
-                        }}
-                        </script>""",
-                        height=0,
-                    )
+                tts_bytes = st.session_state.pop("pending_tts_audio", None)
+                if tts_bytes:
+                    st.audio(tts_bytes, format="audio/mp3", autoplay=True)
 
     typed_prompt = st.chat_input("Type a command or question for YARIS...")
     voice_audio = st.audio_input("Speak a voice command (microphone)") if SR_OK else None
@@ -335,7 +324,7 @@ with tab_chat:
         reply = route_assistant_command(user_prompt, gemini_key, weather_key)
         st.session_state["yaris_messages"].append({"role": "assistant", "content": reply})
         if voice_reply:
-            st.session_state["pending_tts_text"] = reply
+            st.session_state["pending_tts_audio"] = text_to_speech_bytes(reply)
         st.rerun()
 
 # ================= TAB 2: WEATHER & NEWS =================
