@@ -177,14 +177,18 @@ def fetch_news(category: str, api_key: str = "") -> list[dict]:
 
 
 def translate_text(text: str, dest: str) -> str:
-    """Translate text into destination language code using googletrans."""
-    if not TRANS_OK:
-        raise RuntimeError("googletrans package is not available.")
-    translator = Translator()
-    res = translator.translate(text, src="auto", dest=dest)
-    if inspect.isawaitable(res):
-        res = asyncio.run(res)
-    return res.text
+    """Translate text into destination language code using deep-translator with MyMemory fallback."""
+    from deep_translator import GoogleTranslator, MyMemoryTranslator
+
+    try:
+        out = GoogleTranslator(source="auto", target=dest).translate(text)
+        if out and out.strip().lower() != text.strip().lower():
+            return out
+    except Exception:
+        pass
+
+    lang_name = LANGUAGES.get(dest, dest)
+    return MyMemoryTranslator(source="english", target=lang_name).translate(text)
 
 
 def ask_gemini(prompt: str, api_key: str) -> str:

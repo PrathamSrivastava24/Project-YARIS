@@ -4,5 +4,6 @@ wikipedia>=1.4.0
 beautifulsoup4>=4.12.0
 google-generativeai>=0.8.0
 googletrans>=4.0.2
+deep-translator>=1.11.4
 gTTS>=2.5.0
 SpeechRecognition>=3.10.0
