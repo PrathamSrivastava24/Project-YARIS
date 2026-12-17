@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Secrets, local state & personal logs
+.env
+password.txt
+PyWhatKit_DB.txt
+Remember.txt
+Alarmtext.txt
+ss.jpg
+tempCodeRunnerFile.py
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
