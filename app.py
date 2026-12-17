@@ -28,11 +28,30 @@ except Exception:
     GENAI_OK = False
 
 try:
-    from googletrans import LANGUAGES, Translator
-    TRANS_OK = True
+    from googletrans import LANGUAGES
 except Exception:
     LANGUAGES = {"en": "english", "hi": "hindi", "es": "spanish", "fr": "french", "de": "german"}
-    TRANS_OK = False
+
+INDIAN_LANGUAGES = {
+    "hi": "hindi",
+    "bho": "bhojpuri",
+    "te": "telugu",
+    "ta": "tamil",
+    "bn": "bengali",
+    "mr": "marathi",
+    "gu": "gujarati",
+    "kn": "kannada",
+    "ml": "malayalam",
+    "pa": "punjabi",
+    "or": "odia",
+    "as": "assamese",
+    "ur": "urdu",
+    "mai": "maithili",
+    "sa": "sanskrit",
+    "ne": "nepali",
+    "sd": "sindhi",
+}
+ALL_LANGUAGES = {**LANGUAGES, **INDIAN_LANGUAGES}
 
 
 st.set_page_config(page_title="YARIS AI Assistant", page_icon="🤖", layout="wide")
@@ -60,14 +79,18 @@ def transcribe_audio_bytes(wav_bytes: bytes) -> str:
 
 
 def text_to_speech_bytes(text: str, lang: str = "en") -> bytes | None:
-    """Synthesize spoken audio bytes using gTTS."""
-    try:
-        buf = io.BytesIO()
-        gTTS(text=text[:500], lang=lang).write_to_fp(buf)
-        buf.seek(0)
-        return buf.read()
-    except Exception:
-        return None
+    """Synthesize spoken audio bytes using gTTS, falling back to Hindi accent for regional Indian languages."""
+    for try_lang in (lang, "hi" if lang in INDIAN_LANGUAGES else None):
+        if not try_lang:
+            continue
+        try:
+            buf = io.BytesIO()
+            gTTS(text=text[:500], lang=try_lang).write_to_fp(buf)
+            buf.seek(0)
+            return buf.read()
+        except Exception:
+            continue
+    return None
 
 
 def fetch_weather(city: str, api_key: str = "") -> tuple[bool, dict | str]:
@@ -187,7 +210,7 @@ def translate_text(text: str, dest: str) -> str:
     except Exception:
         pass
 
-    lang_name = LANGUAGES.get(dest, dest)
+    lang_name = ALL_LANGUAGES.get(dest, dest)
     return MyMemoryTranslator(source="english", target=lang_name).translate(text)
 
 
@@ -367,7 +390,7 @@ with tab_tools:
     with c_tr:
         st.subheader("🌐 Language Translator")
         src_text = st.text_area("Text to translate", value="Hello, how can I help you today?")
-        lang_options = {f"{name.title()} ({code})": code for code, name in sorted(LANGUAGES.items(), key=lambda kv: kv[1])}
+        lang_options = {f"{name.title()} ({code})": code for code, name in sorted(ALL_LANGUAGES.items(), key=lambda kv: kv[1])}
         default_idx = list(lang_options.values()).index("es") if "es" in lang_options.values() else 0
         chosen_label = st.selectbox("Target language", list(lang_options.keys()), index=default_idx)
         target_code = lang_options[chosen_label]
