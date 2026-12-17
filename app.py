@@ -14,6 +14,12 @@ import wikipedia
 from gtts import gTTS
 
 try:
+    import speech_recognition as sr
+    SR_OK = True
+except Exception:
+    SR_OK = False
+
+try:
     import google.generativeai as genai
     GENAI_OK = True
 except Exception:
@@ -39,6 +45,16 @@ def get_secret(name: str, default: str = "") -> str:
         return str(st.secrets.get(name, default))
     except Exception:
         return default
+
+
+def transcribe_audio_bytes(wav_bytes: bytes) -> str:
+    """Transcribe browser-recorded WAV audio using SpeechRecognition."""
+    if not SR_OK:
+        return ""
+    recognizer = sr.Recognizer()
+    with sr.AudioFile(io.BytesIO(wav_bytes)) as source:
+        audio = recognizer.record(source)
+    return recognizer.recognize_google(audio)
 
 
 def text_to_speech_bytes(text: str, lang: str = "en") -> bytes | None:
@@ -284,6 +300,17 @@ with tab_chat:
             st.markdown(msg["content"])
 
     user_prompt = st.chat_input("Type a command or question for YARIS...")
+    voice_audio = st.audio_input("Or speak a voice command (microphone)") if SR_OK else None
+    if voice_audio is not None:
+        audio_bytes = voice_audio.getvalue()
+        if st.session_state.get("last_voice_len") != len(audio_bytes):
+            st.session_state["last_voice_len"] = len(audio_bytes)
+            try:
+                with st.spinner("Listening & transcribing..."):
+                    user_prompt = transcribe_audio_bytes(audio_bytes)
+            except Exception as exc:
+                st.warning(f"Could not recognize speech: {exc}")
+
     if user_prompt:
         st.session_state["yaris_messages"].append({"role": "user", "content": user_prompt})
         with st.chat_message("user"):
